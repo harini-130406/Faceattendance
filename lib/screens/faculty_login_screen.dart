@@ -1,6 +1,7 @@
 import 'package:face_attendance_app/services/auth_service.dart';
 import 'package:face_attendance_app/services/password_reset_service.dart';
 import 'package:flutter/material.dart';
+import 'faculty_account_screen.dart';
 
 class FacultyLoginScreen extends StatefulWidget {
   const FacultyLoginScreen({super.key, this.onLoginSuccess});
@@ -48,14 +49,17 @@ class _FacultyLoginScreenState extends State<FacultyLoginScreen> {
   }
 
   Future<void> _forgotPassword() async {
-    final success = await _passwordResetService.sendResetEmail();
+    final email = _emailController.text.trim();
+    final success = await _passwordResetService.sendResetEmail(
+      email.isNotEmpty ? email : null,
+    );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           success
-              ? 'Password reset email sent to ${PasswordResetService.supportEmail}.'
-              : 'Unable to send reset email right now.',
+              ? 'Password reset email sent. Please check your inbox.'
+              : 'Password reset could not be sent. Please use the registered email address or contact support.',
         ),
       ),
     );
@@ -134,34 +138,15 @@ class _FacultyLoginScreenState extends State<FacultyLoginScreen> {
                   child: const Text('Forgot Password?'),
                 ),
                 TextButton(
-                  onPressed: () async {
-                    if (_emailController.text.trim().isEmpty ||
-                        _passwordController.text.trim().isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Enter email and password first.'),
-                        ),
-                      );
-                      return;
-                    }
-
-                    final success = await _authService.signUp(
-                      email: _emailController.text,
-                      password: _passwordController.text,
-                      role: 'faculty',
-                    );
-                    if (!mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          success
-                              ? 'Faculty account is ready.'
-                              : 'Use a valid email and password of at least 6 characters.',
-                        ),
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const FacultyAccountScreen(),
                       ),
                     );
                   },
-                  child: const Text('Create Faculty Account'),
+                  child: const Text('New Faculty? Create Account'),
                 ),
               ],
             ),

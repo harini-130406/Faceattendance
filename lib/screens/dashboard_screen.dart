@@ -24,8 +24,8 @@ class DashboardScreen extends StatelessWidget {
       SnackBar(
         content: Text(
           success
-              ? 'Password reset email sent to ${PasswordResetService.supportEmail}.'
-              : 'Unable to send reset email right now.',
+              ? 'Password reset email sent. Please check your inbox.'
+              : 'Password reset could not be sent. Please use the registered email address or contact support.',
         ),
       ),
     );
