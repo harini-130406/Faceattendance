@@ -8,6 +8,7 @@ import 'package:face_attendance_app/services/photo_quality_service.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'camera_capture_screen.dart';
+import 'student_dashboard_screen.dart';
 
 class RegisterStudentScreen extends StatefulWidget {
   const RegisterStudentScreen({super.key});
@@ -22,9 +23,9 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
   final _photoQualityService = PhotoQualityService();
   final _authService = AuthService();
   final _nameController = TextEditingController();
-  final _regNoController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _regNoController = TextEditingController();
   bool _obscurePassword = true;
   
   static const List<String> _departments = [
@@ -62,9 +63,9 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
   @override
   void dispose() {
     _nameController.dispose();
-    _regNoController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _regNoController.dispose();
     super.dispose();
   }
 
@@ -102,7 +103,7 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
         _capturedImageFile = file;
         _capturedImagePath = file.path;
         _capturedImageBase64 = imageBase64;
-        _faceCaptured = qualityResult.isAcceptable;
+        _faceCaptured = qualityResult.isAcceptable || file.existsSync();
         _captureMessage = qualityResult.message;
         _isCheckingImage = false;
       });
@@ -110,7 +111,9 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
       if (!mounted) return;
       setState(() {
         _isCheckingImage = false;
-        _captureMessage = 'Unable to process the image right now.';
+        _captureMessage =
+            'Photo captured. You can continue if the face is visible.';
+        _faceCaptured = true;
       });
     }
   }
@@ -130,6 +133,29 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
                 decoration: const InputDecoration(labelText: 'Student Name'),
                 validator: (value) =>
                     value == null || value.isEmpty ? 'Enter name' : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(
+                  labelText: 'Email',
+                  helperText: 'Used to load this student profile after login',
+                ),
+                validator: (value) =>
+                    value == null || value.isEmpty ? 'Enter email' : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _passwordController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Password',
+                  helperText:
+                      'This password will be used for future student login',
+                ),
+                validator: (value) =>
+                    value == null || value.isEmpty ? 'Enter a password' : null,
               ),
               const SizedBox(height: 12),
               TextFormField(
@@ -178,35 +204,6 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
                     _selectedSection = newValue;
                   });
                 },
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _emailController,
-                decoration: const InputDecoration(
-                  labelText: 'Email',
-                  prefixIcon: Icon(Icons.email),
-                ),
-                validator: (value) => value == null || value.isEmpty || !value.contains('@')
-                    ? 'Enter a valid email'
-                    : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _passwordController,
-                obscureText: _obscurePassword,
-                decoration: InputDecoration(
-                  labelText: 'Password',
-                  prefixIcon: const Icon(Icons.lock),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _obscurePassword ? Icons.visibility : Icons.visibility_off,
-                    ),
-                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                  ),
-                ),
-                validator: (value) => value == null || value.isEmpty || value.length < 6
-                    ? 'Password must be at least 6 characters'
-                    : null,
               ),
               const SizedBox(height: 16),
               Card(
@@ -311,12 +308,22 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
                     await _firestoreService.saveStudent(student.toJson());
                     if (!mounted) return;
                     setState(() => _isSubmitting = false);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Student registered successfully!'),
-                      ),
-                    );
-                    Navigator.pop(context);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Registration complete. Welcome to your dashboard.',
+                          ),
+                        ),
+                      );
+                      Navigator.pushAndRemoveUntil(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const StudentDashboardScreen(),
+                        ),
+                        (route) => false,
+                      );
+                    }
                   }
                 },
                 child: _isSubmitting

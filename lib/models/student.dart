@@ -6,6 +6,7 @@ class Student {
     required this.department,
     required this.section,
     this.email,
+    this.password,
     this.phone,
     this.imageUrl,
     this.imagePath,
@@ -19,6 +20,7 @@ class Student {
   final String department;
   final String section;
   final String? email;
+  final String? password;
   final String? phone;
   final String? imageUrl;
   final String? imagePath;
@@ -33,6 +35,7 @@ class Student {
       'department': department,
       'section': section,
       'email': email,
+      'password': password,
       'phone': phone,
       'imageUrl': imageUrl,
       'imagePath': imagePath,
@@ -49,6 +52,7 @@ class Student {
       department: json['department'] as String? ?? '',
       section: json['section'] as String? ?? '',
       email: json['email'] as String?,
+      password: json['password'] as String?,
       phone: json['phone'] as String?,
       imageUrl: json['imageUrl'] as String?,
       imagePath: json['imagePath'] as String?,

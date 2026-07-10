@@ -72,14 +72,17 @@ class _StudentLoginScreenState extends State<StudentLoginScreen> {
   }
 
   Future<void> _forgotPassword() async {
-    final success = await _passwordResetService.sendResetEmail();
+    final email = _emailController.text.trim();
+    final success = await _passwordResetService.sendResetEmail(
+      email.isNotEmpty ? email : null,
+    );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           success
-              ? 'Password reset email sent to ${PasswordResetService.supportEmail}.'
-              : 'Unable to send reset email right now.',
+              ? 'Password reset email sent. Please check your inbox.'
+              : 'Password reset could not be sent. Please use the registered email address or contact support.',
         ),
       ),
     );

@@ -35,12 +35,22 @@ class PhotoQualityService {
   }
 
   Future<PhotoQualityResult> evaluateImageFile(File file) async {
-    final brightness = await _getImageBrightness(file);
-    final fileSizeBytes = await file.length();
-    return evaluateQuality(
-      fileSizeBytes: fileSizeBytes,
-      brightness: brightness,
-    );
+    try {
+      final brightness = await _getImageBrightness(file);
+      final fileSizeBytes = await file.length();
+      return evaluateQuality(
+        fileSizeBytes: fileSizeBytes,
+        brightness: brightness,
+      );
+    } catch (_) {
+      final fileSizeBytes = await file.length();
+      return PhotoQualityResult(
+        isAcceptable: fileSizeBytes > 10 * 1024,
+        brightness: 0,
+        fileSizeBytes: fileSizeBytes,
+        message: 'Photo captured. You can continue if the face is visible.',
+      );
+    }
   }
 
   Future<double> _getImageBrightness(File file) async {

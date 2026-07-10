@@ -1,8 +1,31 @@
+import 'dart:convert';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthService {
   static const String supportEmail = 'proconnect795@gmail.com';
+
+  static bool matchesStudentCredentials({
+    required Map<String, dynamic> student,
+    required String identifier,
+    required String password,
+  }) {
+    final trimmedIdentifier = identifier.trim();
+    final trimmedPassword = password.trim();
+    final savedPassword = student['password']?.toString().trim() ?? '';
+    final savedEmail = student['email']?.toString().trim() ?? '';
+    final savedRegNo = student['regNo']?.toString().trim() ?? '';
+
+    if (trimmedIdentifier.isEmpty || trimmedPassword.isEmpty) {
+      return false;
+    }
+
+    return (savedEmail == trimmedIdentifier ||
+            savedRegNo == trimmedIdentifier) &&
+        savedPassword == trimmedPassword;
+  }
 
   Future<bool> requestPasswordReset([String email = supportEmail]) async {
     try {
@@ -56,6 +79,57 @@ class AuthService {
       return false;
     }
 
+    if (role == 'student') {
+      try {
+        final queryByEmail = await FirebaseFirestore.instance
+            .collection('students')
+            .where('email', isEqualTo: trimmedEmail)
+            .limit(1)
+            .get();
+
+        final queryByRegNo = await FirebaseFirestore.instance
+            .collection('students')
+            .where('regNo', isEqualTo: trimmedEmail)
+            .limit(1)
+            .get();
+
+        final studentDocs = <Map<String, dynamic>>[];
+        if (queryByEmail.docs.isNotEmpty) {
+          studentDocs.add(queryByEmail.docs.first.data());
+        }
+        if (queryByRegNo.docs.isNotEmpty) {
+          studentDocs.add(queryByRegNo.docs.first.data());
+        }
+
+        final prefs = await SharedPreferences.getInstance();
+        final localStudents = prefs.getStringList('students') ?? <String>[];
+        for (final entry in localStudents) {
+          final student = jsonDecode(entry) as Map<String, dynamic>;
+          studentDocs.add(student);
+        }
+
+        final matchingStudent = studentDocs.firstWhere(
+          (student) => matchesStudentCredentials(
+            student: student,
+            identifier: trimmedEmail,
+            password: trimmedPassword,
+          ),
+          orElse: () => <String, dynamic>{},
+        );
+
+        if (matchingStudent.isEmpty) {
+          return false;
+        }
+
+        await prefs.setString('logged_in_role', role);
+        await prefs.setString('logged_in_email', trimmedEmail);
+        await prefs.setString('student_login_password', trimmedPassword);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
     try {
       await FirebaseAuth.instance.signInWithEmailAndPassword(
         email: trimmedEmail,
@@ -86,5 +160,10 @@ class AuthService {
   Future<String?> getLoggedInRole() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString('logged_in_role');
+  }
+
+  Future<String?> getLoggedInEmail() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('logged_in_email');
   }
 }
