@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:face_attendance_app/models/student.dart';
+import 'package:face_attendance_app/services/auth_service.dart';
 import 'package:face_attendance_app/services/firestore_service.dart';
 import 'package:face_attendance_app/services/photo_quality_service.dart';
 import 'package:camera/camera.dart';
@@ -19,12 +20,40 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
   final _formKey = GlobalKey<FormState>();
   final _firestoreService = FirestoreService();
   final _photoQualityService = PhotoQualityService();
+  final _authService = AuthService();
   final _nameController = TextEditingController();
   final _regNoController = TextEditingController();
-  final _departmentController = TextEditingController();
-  final _sectionController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  bool _obscurePassword = true;
+  
+  static const List<String> _departments = [
+    'Computer Science',
+    'Electronics',
+    'Mechanical',
+    'Civil',
+    'Electrical',
+    'Information Technology',
+    'Biotechnology',
+    'Chemical',
+    'Aeronautical',
+    'Other'
+  ];
+  
+  static const List<String> _sections = [
+    'A',
+    'B',
+    'C',
+    'D',
+    'E',
+    'F'
+  ];
+  
+  String? _selectedDepartment;
+  String? _selectedSection;
   bool _faceCaptured = false;
   bool _isCheckingImage = false;
+  bool _isSubmitting = false;
   File? _capturedImageFile;
   String _captureMessage = 'No image captured yet';
   String? _capturedImagePath;
@@ -34,8 +63,8 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
   void dispose() {
     _nameController.dispose();
     _regNoController.dispose();
-    _departmentController.dispose();
-    _sectionController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
@@ -111,14 +140,73 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
                     : null,
               ),
               const SizedBox(height: 12),
-              TextFormField(
-                controller: _departmentController,
-                decoration: const InputDecoration(labelText: 'Department'),
+              DropdownButtonFormField<String>(
+                value: _selectedDepartment,
+                decoration: const InputDecoration(
+                  labelText: 'Department',
+                  prefixIcon: Icon(Icons.business),
+                ),
+                items: _departments.map((String department) {
+                  return DropdownMenuItem<String>(
+                    value: department,
+                    child: Text(department),
+                  );
+                }).toList(),
+                validator: (value) => value == null ? 'Select a department' : null,
+                onChanged: (String? newValue) {
+                  setState(() {
+                    _selectedDepartment = newValue;
+                  });
+                },
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: _selectedSection,
+                decoration: const InputDecoration(
+                  labelText: 'Section',
+                  prefixIcon: Icon(Icons.class_),
+                ),
+                items: _sections.map((String section) {
+                  return DropdownMenuItem<String>(
+                    value: section,
+                    child: Text('Section $section'),
+                  );
+                }).toList(),
+                validator: (value) => value == null ? 'Select a section' : null,
+                onChanged: (String? newValue) {
+                  setState(() {
+                    _selectedSection = newValue;
+                  });
+                },
               ),
               const SizedBox(height: 12),
               TextFormField(
-                controller: _sectionController,
-                decoration: const InputDecoration(labelText: 'Section'),
+                controller: _emailController,
+                decoration: const InputDecoration(
+                  labelText: 'Email',
+                  prefixIcon: Icon(Icons.email),
+                ),
+                validator: (value) => value == null || value.isEmpty || !value.contains('@')
+                    ? 'Enter a valid email'
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _passwordController,
+                obscureText: _obscurePassword,
+                decoration: InputDecoration(
+                  labelText: 'Password',
+                  prefixIcon: const Icon(Icons.lock),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscurePassword ? Icons.visibility : Icons.visibility_off,
+                    ),
+                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                  ),
+                ),
+                validator: (value) => value == null || value.isEmpty || value.length < 6
+                    ? 'Password must be at least 6 characters'
+                    : null,
               ),
               const SizedBox(height: 16),
               Card(
@@ -190,26 +278,50 @@ class _RegisterStudentScreenState extends State<RegisterStudentScreen> {
                       return;
                     }
 
+                    setState(() => _isSubmitting = true);
+
+                    // Create Firebase Auth user
+                    final authSuccess = await _authService.signUp(
+                      email: _emailController.text.trim(),
+                      password: _passwordController.text.trim(),
+                      role: 'student',
+                    );
+
+                    if (!authSuccess) {
+                      if (!mounted) return;
+                      setState(() => _isSubmitting = false);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Registration failed. Email may already be in use.'),
+                        ),
+                      );
+                      return;
+                    }
+
                     final student = Student(
                       studentId: _regNoController.text.trim(),
                       name: _nameController.text.trim(),
                       regNo: _regNoController.text.trim(),
-                      department: _departmentController.text.trim(),
-                      section: _sectionController.text.trim(),
+                      department: _selectedDepartment ?? '',
+                      section: _selectedSection ?? '',
+                      email: _emailController.text.trim(),
                       imagePath: _capturedImagePath,
                       imageBase64: _capturedImageBase64,
                     );
                     await _firestoreService.saveStudent(student.toJson());
                     if (!mounted) return;
+                    setState(() => _isSubmitting = false);
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text('Student details saved successfully.'),
+                        content: Text('Student registered successfully!'),
                       ),
                     );
                     Navigator.pop(context);
                   }
                 },
-                child: const Text('Save Student'),
+                child: _isSubmitting
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    : const Text('Register Student'),
               ),
             ],
           ),

@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:face_attendance_app/services/firestore_service.dart';
 import 'package:face_attendance_app/services/password_reset_service.dart';
@@ -77,34 +80,62 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
                     onTap: () {
                       showModalBottomSheet(
                         context: context,
+                        isScrollControlled: true,
                         builder: (context) {
                           return Padding(
                             padding: const EdgeInsets.all(20),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'My Profile',
-                                  style: TextStyle(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.bold,
+                            child: SingleChildScrollView(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  const Text(
+                                    'My Profile',
+                                    style: TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  'Name: ${latestStudent?['name'] ?? 'Not available'}',
-                                ),
-                                Text(
-                                  'Register Number: ${latestStudent?['regNo'] ?? 'Not available'}',
-                                ),
-                                Text(
-                                  'Department: ${latestStudent?['department'] ?? 'Not available'}',
-                                ),
-                                Text(
-                                  'Section: ${latestStudent?['section'] ?? 'Not available'}',
-                                ),
-                              ],
+                                  const SizedBox(height: 20),
+                                  if (latestStudent?['imageBase64'] != null) ...[
+                                    ClipOval(
+                                      child: Image.memory(
+                                        base64Decode(latestStudent!['imageBase64']),
+                                        width: 120,
+                                        height: 120,
+                                        fit: BoxFit.cover,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 20),
+                                  ] else
+                                    const CircleAvatar(
+                                      radius: 60,
+                                      child: Icon(Icons.person, size: 60),
+                                    ),
+                                  const SizedBox(height: 20),
+                                  _ProfileDetail(
+                                    label: 'Name',
+                                    value: latestStudent?['name'] ?? 'Not available',
+                                  ),
+                                  _ProfileDetail(
+                                    label: 'Register Number',
+                                    value: latestStudent?['regNo'] ?? 'Not available',
+                                  ),
+                                  _ProfileDetail(
+                                    label: 'Department',
+                                    value: latestStudent?['department'] ?? 'Not available',
+                                  ),
+                                  _ProfileDetail(
+                                    label: 'Section',
+                                    value: latestStudent?['section'] ?? 'Not available',
+                                  ),
+                                  _ProfileDetail(
+                                    label: 'Email',
+                                    value: latestStudent?['email'] ?? 'Not available',
+                                  ),
+                                  const SizedBox(height: 20),
+                                ],
+                              ),
                             ),
                           );
                         },
@@ -155,6 +186,46 @@ class _DashboardCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ProfileDetail extends StatelessWidget {
+  const _ProfileDetail({
+    required this.label,
+    required this.value,
+  });
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 100,
+            child: Text(
+              '$label:',
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                color: Colors.grey,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: const TextStyle(
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

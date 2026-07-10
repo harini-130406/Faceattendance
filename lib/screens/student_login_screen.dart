@@ -46,7 +46,7 @@ class _StudentLoginScreenState extends State<StudentLoginScreen> {
       setState(() {
         _hasSavedProfile = true;
         _savedStudentName = (savedStudent['name'] ?? '').toString();
-        _emailController.text = (savedStudent['regNo'] ?? '').toString();
+        _emailController.text = (savedStudent['email'] ?? '').toString();
       });
     }
   }
