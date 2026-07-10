@@ -49,6 +49,10 @@ class _FacultyAccountScreenState extends State<FacultyAccountScreen> {
       email: _emailController.text,
       password: _passwordController.text,
       role: 'faculty',
+      additionalData: {
+        'name': _nameController.text.trim(),
+        'department': _selectedDepartment ?? '',
+      },
     );
 
     if (!mounted) return;
@@ -60,8 +64,8 @@ class _FacultyAccountScreenState extends State<FacultyAccountScreen> {
       SnackBar(
         content: Text(
           success
-              ? 'Faculty account created successfully.'
-              : 'Account creation failed. Use a valid email and a password with at least 6 characters.',
+              ? 'Faculty account created successfully. You can now login.'
+              : 'Account creation failed. Please check your credentials and try again.',
         ),
       ),
     );

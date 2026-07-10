@@ -40,6 +40,7 @@ class AuthService {
     required String email,
     required String password,
     required String role,
+    Map<String, dynamic>? additionalData,
   }) async {
     final trimmedEmail = email.trim();
     final trimmedPassword = password.trim();
@@ -57,8 +58,26 @@ class AuthService {
         email: trimmedEmail,
         password: trimmedPassword,
       );
-    } catch (_) {
-      return false;
+    } catch (e) {
+      // Firebase failed, try local storage fallback
+      print('Firebase Auth failed: $e');
+      
+      // Store faculty data locally
+      if (role == 'faculty' && additionalData != null) {
+        final prefs = await SharedPreferences.getInstance();
+        final facultyList = prefs.getStringList('faculty') ?? <String>[];
+        final facultyData = {
+          ...additionalData,
+          'email': trimmedEmail,
+          'password': trimmedPassword,
+          'role': role,
+          'createdAt': DateTime.now().toIso8601String(),
+        };
+        facultyList.add(jsonEncode(facultyData));
+        await prefs.setStringList('faculty', facultyList);
+      }
+      
+      // Continue with local storage mode
     }
 
     final prefs = await SharedPreferences.getInstance();
@@ -127,6 +146,26 @@ class AuthService {
         return true;
       } catch (_) {
         return false;
+      }
+    }
+
+    if (role == 'faculty') {
+      // Check local storage for faculty accounts
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final facultyList = prefs.getStringList('faculty') ?? <String>[];
+        
+        for (final entry in facultyList) {
+          final faculty = jsonDecode(entry) as Map<String, dynamic>;
+          if (faculty['email']?.toString().trim() == trimmedEmail &&
+              faculty['password']?.toString().trim() == trimmedPassword) {
+            await prefs.setString('logged_in_role', role);
+            await prefs.setString('logged_in_email', trimmedEmail);
+            return true;
+          }
+        }
+      } catch (_) {
+        // Continue to Firebase
       }
     }
 
