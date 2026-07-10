@@ -199,6 +199,6 @@ class FaceMatchService {
       return 0;
     }
     
-    return dotProduct / (magnitude1 * magnitude2).sqrt();
+    return dotProduct / sqrt(magnitude1 * magnitude2);
   }
 }
