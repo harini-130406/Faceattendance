@@ -2,6 +2,7 @@ import 'package:face_attendance_app/services/auth_service.dart';
 import 'package:face_attendance_app/services/password_reset_service.dart';
 import 'package:flutter/material.dart';
 import 'attendance_screen.dart';
+import 'database_view_screen.dart';
 import 'history_screen.dart';
 import 'profile_screen.dart';
 import 'report_screen.dart';
@@ -48,6 +49,11 @@ class DashboardScreen extends StatelessWidget {
         title: 'Reports',
         icon: Icons.bar_chart,
         destination: const ReportScreen(),
+      ),
+      _DashboardAction(
+        title: 'Database View',
+        icon: Icons.storage,
+        destination: const DatabaseViewScreen(),
       ),
       _DashboardAction(
         title: 'Profile',
