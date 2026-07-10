@@ -127,12 +127,13 @@ class _DatabaseViewState extends State<DatabaseViewScreen> {
             subtitle: Text(
               '${student['regNo'] ?? 'N/A'} • ${student['department'] ?? 'N/A'}',
             ),
-            leading: student['imageBase64'] != null
+            leading: student['imageBase64'] != null && student['imageBase64'].toString().isNotEmpty
                 ? CircleAvatar(
                     backgroundImage: MemoryImage(
                       base64Decode(student['imageBase64']),
                     ),
                     radius: 25,
+                    backgroundColor: Colors.grey.shade200,
                   )
                 : const CircleAvatar(
                     child: Icon(Icons.person),
@@ -151,7 +152,7 @@ class _DatabaseViewState extends State<DatabaseViewScreen> {
                     _buildDetailRow('Department', student['department']),
                     _buildDetailRow('Section', student['section']),
                     _buildDetailRow('Updated', student['updatedAt']),
-                    if (student['imageBase64'] != null) ...[
+                    if (student['imageBase64'] != null && student['imageBase64'].toString().isNotEmpty) ...[
                       const SizedBox(height: 12),
                       const Text('Face Image:',
                           style: TextStyle(fontWeight: FontWeight.bold)),
@@ -163,6 +164,19 @@ class _DatabaseViewState extends State<DatabaseViewScreen> {
                           height: 150,
                           width: double.infinity,
                           fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              height: 150,
+                              width: double.infinity,
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade200,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Center(
+                                child: Icon(Icons.broken_image, size: 50, color: Colors.grey),
+                              ),
+                            );
+                          },
                         ),
                       ),
                     ],

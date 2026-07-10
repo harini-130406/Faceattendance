@@ -97,13 +97,19 @@ class _StudentDashboardScreenState extends State<StudentDashboardScreen> {
                                     ),
                                   ),
                                   const SizedBox(height: 20),
-                                  if (latestStudent?['imageBase64'] != null) ...[
+                                  if (latestStudent?['imageBase64'] != null && latestStudent!['imageBase64'].toString().isNotEmpty) ...[
                                     ClipOval(
                                       child: Image.memory(
                                         base64Decode(latestStudent!['imageBase64']),
                                         width: 120,
                                         height: 120,
                                         fit: BoxFit.cover,
+                                        errorBuilder: (context, error, stackTrace) {
+                                          return const CircleAvatar(
+                                            radius: 60,
+                                            child: Icon(Icons.person, size: 60),
+                                          );
+                                        },
                                       ),
                                     ),
                                     const SizedBox(height: 20),
