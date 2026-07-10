@@ -90,19 +90,35 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       return;
     }
 
+    // Find the matched student's full details
+    final students = await _firestoreService.loadStudents();
+    Map<String, dynamic>? matchedStudent;
+    for (final student in students) {
+      if (student['name'] == _matchedStudentName) {
+        matchedStudent = student;
+        break;
+      }
+    }
+
     await _firestoreService.saveAttendance({
       'date': DateTime.now().toIso8601String(),
+      'timestamp': DateTime.now().millisecondsSinceEpoch,
       'status': 'present',
       'imagePath': _capturedImageFile!.path,
       'matchedStudentName': _matchedStudentName,
+      'studentId': matchedStudent?['studentId'] ?? '',
+      'regNo': matchedStudent?['regNo'] ?? '',
+      'department': matchedStudent?['department'] ?? '',
+      'section': matchedStudent?['section'] ?? '',
+      'email': matchedStudent?['email'] ?? '',
     });
     setState(() {
       _attendanceMarked = true;
-      _statusMessage = 'Attendance recorded successfully.';
+      _statusMessage = 'Attendance recorded successfully for $_matchedStudentName.';
     });
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Attendance recorded successfully.')),
+      SnackBar(content: Text('Attendance recorded for $_matchedStudentName.')),
     );
   }
 
